@@ -2,7 +2,7 @@
 
 // 检查更新与更新日志指向同一开源仓库
 const UPDATE_REPO = "yaoahos/MyEyeCare";
-const APP_VERSION = "1.0.5";
+const APP_VERSION = "1.0.6";
 
 const $ = (selector) => document.querySelector(selector);
 const invoke = (cmd, args = {}) => {

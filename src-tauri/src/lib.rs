@@ -3,6 +3,7 @@ mod display;
 mod gamma;
 mod schedule;
 mod settings;
+mod single_instance;
 mod sleep;
 mod tray;
 mod updater;
@@ -115,6 +116,12 @@ fn open_external(url: String) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 单实例守护必须最先执行：第二实例只唤起主窗口后退出，绝不继续初始化
+    // gamma / 托盘 / 全局热键，否则会与主实例争抢系统和配置。
+    if !single_instance::acquire() {
+        return;
+    }
+
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             settings::load_settings,
@@ -140,6 +147,10 @@ pub fn run() {
             sleep::get_sleep_status,
         ])
         .setup(|app| {
+            // 主实例启动管道服务器：第二实例通过它请求「显示主窗口」，
+            // 由本进程用 Tauri 的 window.show() 完成，保持内部可见状态一致。
+            single_instance::start_wake_server(app.handle().clone());
+
             let settings = settings::load_from(&app.handle());
 
             // 安装版按配置同步开机自启；首次运行时配置默认为开启。
